@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نبض طيبة (Nabd Taibah) — النموذج الأولي التفاعلي</title>
+  <style>
+    :root {
+      --bg-dark: #06171f;
+      --bg-card: #0c2430;
+      --bg-card-2: #113140;
+      --teal: #14b8a6;
+      --teal-glow: rgba(20, 184, 166, 0.25);
+      --gold: #eab308;
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.3);
+      --warning: #f59e0b;
+      --ok: #22c55e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #0e3442, var(--bg-dark) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(6, 23, 31, 0.9);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--teal), #0f766e);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #042f2e;
+      box-shadow: 0 0 20px var(--teal-glow);
+    }
+    .brand h1 { font-size: 1.15rem; color: #fff; }
+    .brand span { font-size: 0.8rem; color: var(--teal); display: block; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px; }
+
+    /* Scenario Selector */
+    .scenario-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .scenario-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sc-btn {
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+    .sc-btn:hover { border-color: var(--teal); }
+    .sc-btn.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--teal);
+      color: #5eead4;
+      font-weight: 700;
+    }
+
+    /* Layout Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .card-title {
+      font-size: 1rem;
+      color: var(--teal);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    /* Smart Band Visual */
+    .band-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+    }
+    .strap {
+      width: 132px; height: 36px;
+      background: linear-gradient(90deg, #1e293b, #334155, #1e293b);
+      border-radius: 10px;
+    }
+    .watch-face {
+      width: 272px;
+      background: #040d12;
+      border: 4px solid #334155;
+      border-radius: 34px;
+      padding: 18px;
+      margin: -4px 0;
+      box-shadow: 0 0 30px rgba(0,0,0,0.6);
+      transition: 0.3s;
+    }
+    .watch-face.critical {
+      border-color: var(--danger);
+      box-shadow: 0 0 35px var(--danger-glow);
+      animation: pulseBorder 1.2s infinite;
+    }
+    .watch-face.warning {
+      border-color: var(--warning);
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.28);
+    }
+    @keyframes pulseBorder {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    .watch-top {
+      display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;
+    }
+    .status-pill {
+      text-align: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+    }
+    .status-pill.warning { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .status-pill.critical { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
+    .vitals-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .v-box {
+      background: #0d1f29;
+      padding: 10px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .v-box small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+    .v-box strong { font-size: 1.15rem; color: #fff; }
+
+    .watch-actions { display: flex; gap: 8px; }
+    .w-btn {
+      flex: 1; padding: 9px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.8rem;
+    }
+    .w-btn-ok { background: var(--ok); color: #052e16; }
+    .w-btn-sos { background: var(--danger); color: #fff; }
+
+    /* Paramedic Dashboard */
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--bg-card-2); padding: 14px; border-radius: 14px; border: 1px solid var(--border);
+    }
+    .kpi span { font-size: 0.8rem; color: var(--text-muted); display: block; }
+    .kpi strong { font-size: 1.25rem; color: #fff; }
+
+    .alert-box {
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+    }
+    .alert-box.critical {
+      border-color: var(--danger);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), var(--bg-card-2));
+    }
+    .alert-box.warning {
+      border-color: var(--warning);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), var(--bg-card-2));
+    }
+
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    @media (max-width: 600px) { .info-grid, .kpi-row { grid-template-columns: 1fr; } }
+
+    .info-item {
+      background: rgba(6, 23, 31, 0.7);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .info-item label { font-size: 0.78rem; color: var(--teal); display: block; margin-bottom: 3px; font-weight: 600; }
+
+    .map-sim {
+      margin-top: 14px;
+      height: 145px;
+      border-radius: 14px;
+      background:
+        linear-gradient(rgba(20, 184, 166, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(20, 184, 166, 0.08) 1px, transparent 1px),
+        #071820;
+      background-size: 24px 24px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+    }
+    .pin {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #042f2e;
+      font-weight: bold;
+      font-size: 0.85rem;
+      box-shadow: 0 0 20px var(--teal-glow);
+    }
+    .pin.critical { background: var(--danger); color: #fff; box-shadow: 0 0 25px var(--danger-glow); }
+
+    .dispatch-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--teal);
+      color: #042f2e;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .dispatch-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">نبض</div>
+    <div>
+      <h1>نبض طيبة (Nabd Taibah)</h1>
+      <span>المدينة ثون | مسار الابتكار في صحة ضيوف الرحمن والزوار</span>
+    </div>
+  </div>
+  <div style="font-size: 0.85rem; color: #5eead4; font-weight: 600;">
+    نموذج أولي تفاعلي — محاكاة السوار ولوحة الإسعاف
+  </div>
+</header>
+
+<div class="container">
+  <div class="scenario-bar">
+    <div>
+      <strong>اختر سيناريو المحاكاة:</strong>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">جرّب كيف يتعامل نظام «نبض طيبة» مع كل حالة صحية</div>
+    </div>
+    <div class="scenario-buttons">
+      <button class="sc-btn active" onclick="setScenario('normal', this)">1. حالة مستقرة</button>
+      <button class="sc-btn" onclick="setScenario('walking', this)">2. مشي سريع (فلترة ذكية)</button>
+      <button class="sc-btn" onclick="setScenario('heat', this)">3. إجهاد حراري مبكر</button>
+      <button class="sc-btn" onclick="setScenario('critical', this)">4. حالة حرجة / سقوط</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Smart Band Simulator -->
+    <div class="card">
+      <div class="card-title">
+        <span>سوار نبض طيبة (معصم الزائر)</span>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">BLE / LoRa</span>
+      </div>
+
+      <div class="band-wrapper">
+        <div class="strap"></div>
+        <div id="watchFace" class="watch-face">
+          <div class="watch-top">
+            <span>🔋 95%</span>
+            <span>ID: #NT-2026</span>
+          </div>
+          <div id="watchStatus" class="status-pill">الحالة الحيوية مستقرة</div>
+
+          <div class="vitals-mini">
+            <div class="v-box"><small>النبض (BPM)</small><strong id="vHr">76</strong></div>
+            <div class="v-box"><small>الأكسجين (SpO2)</small><strong id="vSpo2">98%</strong></div>
+            <div class="v-box"><small>حرارة الجلد</small><strong id="vTemp">36.7°</strong></div>
+            <div class="v-box"><small>مستشعر الحركة</small><strong id="vMotion">طبيعي</strong></div>
+          </div>
+
+          <div class="watch-actions">
+            <button class="w-btn w-btn-ok" onclick="userAcknowledge()">أنا بخير ✓</button>
+            <button class="w-btn w-btn-sos" onclick="triggerManualSOS()">استغاثة SOS</button>
+          </div>
+        </div>
+        <div class="strap"></div>
+      </div>
+    </div>
+
+    <!-- Paramedic & Command Dashboard -->
+    <div class="card">
+      <div class="card-title">
+        <span>لوحة استجابة الإسعافات الأولية والفرز الذكي</span>
+        <span id="triageBadge" style="font-size: 0.85rem; color: #4ade80;">● لا يوجد بلاغ طارئ</span>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><span>زمن الوصول المتوقع</span><strong id="kpiEta">--</strong></div>
+        <div class="kpi"><span>فلترة الإنذارات الكاذبة</span><strong id="kpiFilter">نشط (مستقر)</strong></div>
+        <div class="kpi"><span>لغة البطاقة الطبية</span><strong>العربية / EN</strong></div>
+      </div>
+
+      <div id="alertBox" class="alert-box">
+        <strong id="alertTitle">المراقبة المستمرة نشطة</strong>
+        <p id="alertDesc" style="font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;">
+          جميع المؤشرات ضمن النطاق الآمن. لا يتم إشغال فرق الإسعاف بأي بلاغ.
+        </p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <label>بيانات الزائر (بطاقة NFC / QR الطبية)</label>
+          <div id="pInfo">عبدالرحمن السالم | 64 سنة | فصيلة الدم: O+</div>
+        </div>
+        <div class="info-item">
+          <label>التاريخ المرضي والحساسية</label>
+          <div id="pMed">سكري النوع الثاني - ضغط دم | لا يوجد حساسية دوائية</div>
+        </div>
+        <div class="info-item">
+          <label>الموقع الدقيق (GPS + نقاط التوجيه)</label>
+          <div id="pLoc">الساحة الشمالية - قرب بوابة الملك فهد (رقم 21)</div>
+        </div>
+        <div class="info-item">
+          <label>التوصية الإسعافية الفورية</label>
+          <div id="pAction">متابعة روتينية فقط</div>
+        </div>
+      </div>
+
+      <div class="map-sim">
+        <div id="mapPin" class="pin">📍 موقع الزائر: الساحة الشمالية - بوابة 21</div>
+      </div>
+
+      <button id="dispatchBtn" class="dispatch-btn" disabled onclick="dispatchTeam()">
+        لا يلزم إرسال فرقة إسعاف حالياً
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const scenarios = {
+    normal: {
+      hr: "76", spo2: "98%", temp: "36.7°", motion: "طبيعي",
+      state: "normal",
+      watchText: "الحالة الحيوية مستقرة",
+      badge: "● لا يوجد بلاغ طارئ",
+      badgeColor: "#4ade80",
+      eta: "--",
+      filter: "نشط (مستقر)",
+      title: "المراقبة المستمرة نشطة",
+      desc: "جميع المؤشرات ضمن النطاق الآمن. لا يتم إشغال فرق الإسعاف بأي بلاغ.",
+      action: "متابعة روتينية فقط",
+      pin: "📍 موقع الزائر: الساحة الشمالية - بوابة 21",
+      canDispatch: false
+    },
+    walking: {
+      hr: "118", spo2: "97%", temp: "37.1°", motion: "مشي سريع",
+      state: "normal",
+      watchText: "نشاط بدني مرتفع (مُفلتر)",
+      badge: "● تم تجاهل الإنذار الكاذب تلقائياً",
+      badgeColor: "#38bdf8",
+      eta: "--",
+      filter: "تم منع إنذار كاذب",
+      title: "فلترة ذكية: ارتفاع نبض ناتج عن الحركة",
+      desc: "رصد السوار تسارعاً في النبض متزامناً مع خطوات مشي سريعة واستقرار الأكسجين؛ تم منع إرسال بلاغ كاذب لفرق الإسعاف.",
+      action: "عدم إشغال الطوارئ + إشعار شرب الماء للزائر",
+      pin: "📍 موقع الزائر: الممر الغربي - حركة مستمرة",
+      canDispatch: false
+    },
+    heat: {
+      hr: "126", spo2: "95%", temp: "38.4°", motion: "تباطؤ مفاجئ",
+      state: "warning",
+      watchText: "تنبيه: بوادر إجهاد حراري",
+      badge: "▲ تنبيه وقائي (تصعيد مرحلي)",
+      badgeColor: "#fbbf24",
+      eta: "3 دقائق",
+      filter: "تحقق ذاتي (15 ثانية)",
+      title: "تصعيد مرحلي: اشتباه إجهاد حراري",
+      desc: "اهتز السوار لتنبيه الزائر بالجلوس في الظل وطلب تأكيد حالته خلال 15 ثانية قبل تصعيد البلاغ لأقرب نقطة إسعاف أولي.",
+      action: "توجيه أقرب مسعف راجل + تبريد وترطيب أولي",
+      pin: "⚠️ إجهاد حراري: الساحة الشرقية - مظلة 14",
+      canDispatch: true
+    },
+    critical: {
+      hr: "148", spo2: "88%", temp: "39.1°", motion: "سقوط / ثبات",
+      state: "critical",
+      watchText: "خطر حرج! تم إرسال البلاغ",
+      badge: "🚨 بلاغ طارئ عالي الأولوية",
+      badgeColor: "#f87171",
+      eta: "دقيقتان",
+      filter: "مؤكد (تعدد مؤشرات)",
+      title: "حالة حرجة مؤكدة: هبوط أكسجين مع رصد سقوط",
+      desc: "تم إرسال الإحداثيات الدقيقة والبطاقة الطبية ثنائية اللغة فوراً لأقرب فرقة إسعاف دون الحاجة لتدخل الزائر.",
+      action: "تدخل إسعافي فوري + تجهيز أكسجين وفحص سكر",
+      pin: "🚨 طوارئ حرجة: الساحة الشمالية - قرب بوابة 21",
+      canDispatch: true
+    }
+  };
+
+  function setScenario(key, btn) {
+    document.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    const s = scenarios[key];
+    document.getElementById('vHr').textContent = s.hr;
+    document.getElementById('vSpo2').textContent = s.spo2;
+    document.getElementById('vTemp').textContent = s.temp;
+    document.getElementById('vMotion').textContent = s.motion;
+
+    const wf = document.getElementById('watchFace');
+    const ws = document.getElementById('watchStatus');
+    const ab = document.getElementById('alertBox');
+    const pin = document.getElementById('mapPin');
+
+    wf.className = 'watch-face ' + (s.state !== 'normal' ? s.state : '');
+    ws.className = 'status-pill ' + (s.state !== 'normal' ? s.state : '');
+    ws.textContent = s.watchText;
+
+    ab.className = 'alert-box ' + (s.state !== 'normal' ? s.state : '');
+    pin.className = 'pin ' + (s.state === 'critical' ? 'critical' : '');
+    pin.textContent = s.pin;
+
+    const badge = document.getElementById('triageBadge');
+    badge.textContent = s.badge;
+    badge.style.color = s.badgeColor;
+
+    document.getElementById('kpiEta').textContent = s.eta;
+    document.getElementById('kpiFilter').textContent = s.filter;
+    document.getElementById('alertTitle').textContent = s.title;
+    document.getElementById('alertDesc').textContent = s.desc;
+    document.getElementById('pAction').textContent = s.action;
+
+    const dBtn = document.getElementById('dispatchBtn');
+    dBtn.disabled = !s.canDispatch;
+    dBtn.textContent = s.canDispatch
+      ? "إرسال أقرب فرقة إسعاف أولي وتأكيد الاستلام"
+      : "لا يلزم إرسال فرقة إسعاف حالياً";
+  }
+
+  function userAcknowledge() {
+    setScenario('normal', document.querySelector('.sc-btn'));
+    document.getElementById('alertTitle').textContent = "تم تأكيد سلامة الزائر من السوار";
+    document.getElementById('alertDesc').textContent = "ضغط الزائر على (أنا بخير)، فتم إلغاء التصعيد ومنع إشغال فرق الإسعاف.";
+  }
+
+  function triggerManualSOS() {
+    setScenario('critical', null);
+    document.getElementById('watchStatus').textContent = "استغاثة يدوية SOS نشطة!";
+    document.getElementById('alertTitle').textContent = "نداء استغاثة يدوي (SOS) من الزائر";
+  }
+
+  function dispatchTeam() {
+    const btn = document.getElementById('dispatchBtn');
+    btn.disabled = true;
+    btn.textContent = "✓ تم توجيه الفرقة الإسعافية (الوقت المقدر للوصول: دقيقتان)";
+  }
+</script>
+</body>
+</html>
